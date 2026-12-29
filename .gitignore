@@ -1,0 +1,14 @@
+# Environment variables (contains database password and secret key)
+.env
+backend/.env
+
+# Python virtual environment and cache
+venv/
+backend/venv/
+__pycache__/
+*.pyc
+
+# Node / React frontend dependencies and build output
+node_modules/
+frontend/node_modules/
+frontend/dist/
