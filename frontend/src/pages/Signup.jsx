@@ -16,7 +16,7 @@ export default function Signup({ onAuthSuccess }) {
     setError("");
 
     if (!name.trim() || !email.trim() || password.length < 6) {
-      setError("Please fill in your name, a valid email, and a password (6+ chars).");
+      setError("Please enter your name, a valid email, and a password (6+ chars).");
       return;
     }
 
@@ -35,9 +35,9 @@ export default function Signup({ onAuthSuccess }) {
   return (
     <main className="auth-shell">
       <section className="glass-card auth-card fade-in">
-        <span className="eyebrow">TaskNest — Night City</span>
+        <span className="eyebrow">TaskNest</span>
         <h1>Create your account</h1>
-        <p className="muted">Set your goal and light up the skyline one task at a time.</p>
+        <p className="muted">Write why you started and keep your study nights focused.</p>
 
         {error && <p className="error-banner" role="alert">{error}</p>}
 
@@ -89,12 +89,12 @@ export default function Signup({ onAuthSuccess }) {
             />
           </label>
 
-          <button type="submit" className="btn btn-gold" disabled={loading}>
+          <button type="submit" className="btn btn-primary" disabled={loading}>
             {loading ? "Creating account..." : "Sign up"}
           </button>
         </form>
 
-        <p className="muted" style={{ marginTop: "16px" }}>
+        <p className="muted-xs" style={{ marginTop: "14px" }}>
           Already have an account? <Link to="/login">Log in</Link>
         </p>
       </section>

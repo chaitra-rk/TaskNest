@@ -12,3 +12,7 @@ __pycache__/
 node_modules/
 frontend/node_modules/
 frontend/dist/
+
+# Local media wallpapers, break GIFs, and generated media manifest
+frontend/public/media/
+public/media/

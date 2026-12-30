@@ -1,8 +1,8 @@
 import { useState } from "react";
 
 /**
- * "Why I'm here" card — reminds the student of the personal goal they set
- * at sign-up and lets them edit it anytime on the dashboard.
+ * Compact "Why I'm here" card — reminds the student of their personal goal
+ * and lets them edit it anytime on the dashboard.
  */
 export default function WhyImHereCard({ goal, onSaveGoal }) {
   const [editing, setEditing] = useState(false);
@@ -32,15 +32,15 @@ export default function WhyImHereCard({ goal, onSaveGoal }) {
   }
 
   return (
-    <section className="glass-card goal-card fade-in" aria-label="Why I'm here">
+    <section className="glass-card fade-in" aria-label="Why I'm here">
       <div className="card-header">
         <div>
           <span className="eyebrow">Why I&apos;m Here</span>
-          <h2>Your North Star</h2>
+          <h2>North Star</h2>
         </div>
         {!editing && (
-          <button type="button" className="btn btn-ghost btn-sm" onClick={startEditing}>
-            Edit goal
+          <button type="button" className="btn btn-ghost btn-xs" onClick={startEditing}>
+            Edit
           </button>
         )}
       </div>
@@ -53,16 +53,16 @@ export default function WhyImHereCard({ goal, onSaveGoal }) {
             rows={2}
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
-            placeholder="Write the reason you started (e.g., Land my first internship, pass algorithms)..."
+            placeholder="Write the reason you started..."
             disabled={saving}
           />
           <div className="goal-actions">
-            <button type="submit" className="btn btn-gold btn-sm" disabled={saving}>
-              {saving ? "Saving..." : "Save goal"}
+            <button type="submit" className="btn btn-primary btn-xs" disabled={saving}>
+              {saving ? "Saving..." : "Save"}
             </button>
             <button
               type="button"
-              className="btn btn-ghost btn-sm"
+              className="btn btn-ghost btn-xs"
               onClick={() => setEditing(false)}
               disabled={saving}
             >
@@ -72,7 +72,7 @@ export default function WhyImHereCard({ goal, onSaveGoal }) {
         </form>
       ) : (
         <p className="goal-text">
-          {goal ? `"${goal}"` : "No goal written yet. Click 'Edit goal' to add why you're here."}
+          {goal ? `"${goal}"` : "No goal written yet. Click Edit to add why you're here."}
         </p>
       )}
     </section>

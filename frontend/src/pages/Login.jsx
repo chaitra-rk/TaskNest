@@ -33,9 +33,9 @@ export default function Login({ onAuthSuccess }) {
   return (
     <main className="auth-shell">
       <section className="glass-card auth-card fade-in">
-        <span className="eyebrow">TaskNest — Night City</span>
+        <span className="eyebrow">TaskNest</span>
         <h1>Welcome back</h1>
-        <p className="muted">Keep going. Open one task tonight.</p>
+        <p className="muted">Quiet focus. Open one task tonight.</p>
 
         {error && <p className="error-banner" role="alert">{error}</p>}
 
@@ -46,7 +46,7 @@ export default function Login({ onAuthSuccess }) {
               type="email"
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              placeholder="asha@student.edu"
+              placeholder="you@student.edu"
               disabled={loading}
               required
             />
@@ -64,12 +64,12 @@ export default function Login({ onAuthSuccess }) {
             />
           </label>
 
-          <button type="submit" className="btn btn-gold" disabled={loading}>
+          <button type="submit" className="btn btn-primary" disabled={loading}>
             {loading ? "Logging in..." : "Log in"}
           </button>
         </form>
 
-        <p className="muted" style={{ marginTop: "16px" }}>
+        <p className="muted-xs" style={{ marginTop: "14px" }}>
           New here? <Link to="/signup">Create an account</Link>
         </p>
       </section>

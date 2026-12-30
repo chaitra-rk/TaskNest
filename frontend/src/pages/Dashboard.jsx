@@ -1,6 +1,6 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { api } from "../api";
-import CitySkyline from "../components/CitySkyline";
+import PomodoroTimer from "../components/PomodoroTimer";
 import WhyImHereCard from "../components/WhyImHereCard";
 import {
   CAPTIONS,
@@ -9,10 +9,26 @@ import {
   getDailyItem,
 } from "../data/motivation";
 
-export default function Dashboard({ user, setUser, onLogout }) {
+export default function Dashboard({
+  user,
+  setUser,
+  onLogout,
+  pomoGifs,
+  onOpenPicker,
+}) {
   const [tasks, setTasks] = useState([]);
   const [loadingTasks, setLoadingTasks] = useState(true);
   const [error, setError] = useState("");
+  const [focusMode, setFocusMode] = useState(false);
+
+  // Pomodoro state kept here so Exit Focus never stops or resets the timer
+  const [durations, setDurations] = useState({ focus: 25, short: 5, long: 15 });
+  const [phase, setPhase] = useState("focus");
+  const [round, setRound] = useState(1);
+  const [secondsLeft, setSecondsLeft] = useState(25 * 60);
+  const [running, setRunning] = useState(false);
+  const [breakGif, setBreakGif] = useState(null);
+  const lastGifUrlRef = useRef("");
 
   // Add task state
   const [newTitle, setNewTitle] = useState("");
@@ -22,7 +38,7 @@ export default function Dashboard({ user, setUser, onLogout }) {
   const [editingId, setEditingId] = useState(null);
   const [editingTitle, setEditingTitle] = useState("");
 
-  // Track the task ID that was just marked done for a subtle glow animation
+  // Brief pulse when a task is completed
   const [justDoneId, setJustDoneId] = useState(null);
 
   const dailyCaption = getDailyItem(CAPTIONS);
@@ -48,6 +64,78 @@ export default function Dashboard({ user, setUser, onLogout }) {
       active = false;
     };
   }, []);
+
+  function pickRandomGif() {
+    if (!pomoGifs || pomoGifs.length === 0) {
+      setBreakGif(null);
+      return;
+    }
+    const pool =
+      pomoGifs.length > 1
+        ? pomoGifs.filter((g) => g.url !== lastGifUrlRef.current)
+        : pomoGifs;
+    const chosen = pool[Math.floor(Math.random() * pool.length)];
+    lastGifUrlRef.current = chosen.url;
+    setBreakGif(chosen);
+  }
+
+  function transitionPhase(currentPhase, currentRound, currentDurations) {
+    if (currentPhase === "focus") {
+      const nextPhase = currentRound >= 4 ? "long" : "short";
+      pickRandomGif();
+      setPhase(nextPhase);
+      setSecondsLeft(currentDurations[nextPhase] * 60);
+    } else {
+      const nextRound = currentPhase === "long" ? 1 : currentRound + 1;
+      setRound(nextRound);
+      setPhase("focus");
+      setSecondsLeft(currentDurations.focus * 60);
+    }
+  }
+
+  useEffect(() => {
+    if (!running) return;
+    const timer = setInterval(() => {
+      setSecondsLeft((prev) => {
+        if (prev <= 1) {
+          transitionPhase(phase, round, durations);
+          return 0;
+        }
+        return prev - 1;
+      });
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [running, phase, round, durations, pomoGifs]);
+
+  function handleStartPause() {
+    setRunning((prev) => {
+      const next = !prev;
+      // Entering Start switches automatically to Focus mode
+      if (next) setFocusMode(true);
+      return next;
+    });
+  }
+
+  function handleResetTimer() {
+    setRunning(false);
+    setSecondsLeft(durations[phase] * 60);
+  }
+
+  function handleSkipPhase() {
+    setRunning(false);
+    transitionPhase(phase, round, durations);
+  }
+
+  function handleApplyDurations(draft) {
+    const next = {
+      focus: Math.max(1, Math.min(120, Number(draft.focus) || 25)),
+      short: Math.max(1, Math.min(60, Number(draft.short) || 5)),
+      long: Math.max(1, Math.min(90, Number(draft.long) || 15)),
+    };
+    setDurations(next);
+    setRunning(false);
+    setSecondsLeft(next[phase] * 60);
+  }
 
   async function handleSaveGoal(goalText) {
     const data = await api.updateGoal(goalText);
@@ -81,12 +169,10 @@ export default function Dashboard({ user, setUser, onLogout }) {
     try {
       const data = await api.updateTask(task.id, { done: nextDone });
       setTasks((prev) => prev.map((t) => (t.id === task.id ? data.task : t)));
-      if (data.user) {
-        setUser(data.user);
-      }
+      if (data.user) setUser(data.user);
       if (nextDone) {
         setJustDoneId(task.id);
-        setTimeout(() => setJustDoneId(null), 900);
+        setTimeout(() => setJustDoneId(null), 700);
       }
     } catch (err) {
       setError(err.message);
@@ -131,174 +217,218 @@ export default function Dashboard({ user, setUser, onLogout }) {
   const totalCount = tasks.length;
   const progressPercent = totalCount > 0 ? Math.round((completedCount / totalCount) * 100) : 0;
 
+  const timerProps = {
+    durations,
+    phase,
+    round,
+    secondsLeft,
+    running,
+    breakGif,
+    focusMode,
+    onStartPause: handleStartPause,
+    onReset: handleResetTimer,
+    onSkip: handleSkipPhase,
+    onApplyDurations: handleApplyDurations,
+    onToggleFocusMode: () => setFocusMode((f) => !f),
+  };
+
+  // Focus Mode: large centered timer over wallpaper, everything else hidden
+  if (focusMode) {
+    return (
+      <main className="focus-shell">
+        <PomodoroTimer {...timerProps} />
+      </main>
+    );
+  }
+
   return (
-    <main className="page-shell stack-gap">
-      {/* Top Bar */}
-      <header className="topbar">
+    <main className="page-shell">
+      {/* Compact Top Bar */}
+      <header className="topbar fade-in">
         <div className="brand">
           <span className="brand-dot" aria-hidden="true" />
           <div>
             <h1>TaskNest</h1>
-            <p className="muted" style={{ margin: 0 }}>
-              Night city, keep going — {user.name}
+            <p className="muted-xs" style={{ margin: 0 }}>
+              {user.name} · {user.streak_count}d streak
             </p>
           </div>
         </div>
-        <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
-          Log out
-        </button>
+        <div className="topbar-actions">
+          <button type="button" className="btn btn-ghost btn-xs" onClick={onOpenPicker}>
+            Wallpaper
+          </button>
+          <button
+            type="button"
+            className="btn btn-ghost btn-xs"
+            onClick={() => setFocusMode(true)}
+          >
+            Focus mode
+          </button>
+          <button type="button" className="btn btn-ghost btn-xs" onClick={onLogout}>
+            Log out
+          </button>
+        </div>
       </header>
 
-      {/* 1. "Why I'm here" Card (Built first) */}
-      <WhyImHereCard goal={user.goal} onSaveGoal={handleSaveGoal} />
+      <div className="dashboard-grid">
+        {/* Left Column: Pomodoro Timer, Why I'm Here, Daily Motivation */}
+        <div className="col-stack">
+          <PomodoroTimer {...timerProps} />
 
-      {/* 2. Night City Skyline + Streak & Progress */}
-      <section className="glass-card fade-in">
-        <div className="streak-row">
-          <div>
-            <span className="eyebrow">City Lights Progress</span>
-            <h2>
-              {completedCount} of {totalCount} tasks done ({progressPercent}%)
-            </h2>
-          </div>
-          <div className="streak-badge" aria-label="Daily streak">
-            <span>🔥</span>
-            <span>
-              {user.streak_count} {user.streak_count === 1 ? "day" : "days"} streak
-            </span>
-          </div>
+          <WhyImHereCard goal={user.goal} onSaveGoal={handleSaveGoal} />
+
+          <section className="glass-card fade-in">
+            <span className="eyebrow">Tonight</span>
+            <p style={{ margin: "6px 0 0", fontSize: "0.95rem" }}>{dailyCaption}</p>
+            <div className="divider" />
+            <span className="eyebrow">Did You Know?</span>
+            <p className="muted" style={{ margin: "6px 0 0", fontSize: "0.88rem" }}>
+              {dailyFact.fact}
+            </p>
+            <a
+              href={dailyFact.sourceUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="fact-source"
+            >
+              Source: {dailyFact.sourceLabel} ↗
+            </a>
+          </section>
         </div>
 
-        <div className="progress-track" role="progressbar" aria-valuenow={progressPercent} aria-valuemin={0} aria-valuemax={100}>
-          <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
-        </div>
+        {/* Right Column: Progress + Tasks */}
+        <div className="col-stack">
+          <section className="glass-card fade-in">
+            <div className="streak-row">
+              <div>
+                <span className="eyebrow">Progress</span>
+                <h2>
+                  {completedCount}/{totalCount} done ({progressPercent}%)
+                </h2>
+              </div>
+              <div className="streak-badge" aria-label="Daily streak">
+                <span className="amber-dot" aria-hidden="true" />
+                <span>
+                  {user.streak_count} {user.streak_count === 1 ? "day" : "days"}
+                </span>
+              </div>
+            </div>
 
-        <CitySkyline completedCount={completedCount} totalCount={totalCount} />
+            <div
+              className="progress-track"
+              role="progressbar"
+              aria-valuenow={progressPercent}
+              aria-valuemin={0}
+              aria-valuemax={100}
+            >
+              <div className="progress-fill" style={{ width: `${progressPercent}%` }} />
+            </div>
 
-        {user.missed_day && (
-          <p className="kind-banner" style={{ marginTop: "14px", marginBottom: 0 }}>
-            {kindMessage}
-          </p>
-        )}
-      </section>
+            {user.missed_day && (
+              <p className="kind-banner" style={{ marginTop: "12px", marginBottom: 0 }}>
+                {kindMessage}
+              </p>
+            )}
+          </section>
 
-      {/* 3. Caption of the Day & "Did you know?" Tech Fact */}
-      <div className="stats-grid">
-        <section className="glass-card fade-in">
-          <span className="eyebrow">Tonight&apos;s Reminder</span>
-          <p style={{ margin: "8px 0 0", fontSize: "1.05rem" }}>{dailyCaption}</p>
-        </section>
+          <section className="glass-card fade-in">
+            <span className="eyebrow">Tasks</span>
+            <h2>Checklist</h2>
 
-        <section className="glass-card fade-in">
-          <span className="eyebrow">Did You Know?</span>
-          <p style={{ margin: "8px 0 0", fontSize: "0.95rem" }}>{dailyFact.fact}</p>
-          <a
-            href={dailyFact.sourceUrl}
-            target="_blank"
-            rel="noreferrer"
-            className="fact-source"
-          >
-            Source: {dailyFact.sourceLabel} ↗
-          </a>
-        </section>
-      </div>
+            {error && <p className="error-banner" role="alert">{error}</p>}
 
-      {/* 4. Task List */}
-      <section className="glass-card fade-in">
-        <span className="eyebrow">Your Tasks</span>
-        <h2>Tonight&apos;s Checklist</h2>
+            <form onSubmit={handleAddTask} className="add-task-form">
+              <input
+                type="text"
+                value={newTitle}
+                onChange={(e) => setNewTitle(e.target.value)}
+                placeholder="Add a task..."
+                aria-label="New task title"
+                disabled={adding}
+              />
+              <button type="submit" className="btn btn-primary btn-sm" disabled={adding}>
+                {adding ? "Adding..." : "Add"}
+              </button>
+            </form>
 
-        {error && <p className="error-banner" role="alert">{error}</p>}
-
-        <form onSubmit={handleAddTask} className="add-task-form">
-          <input
-            type="text"
-            value={newTitle}
-            onChange={(e) => setNewTitle(e.target.value)}
-            placeholder="Add a study or coding task..."
-            aria-label="New task title"
-            disabled={adding}
-          />
-          <button type="submit" className="btn btn-gold" disabled={adding}>
-            {adding ? "Adding..." : "Add task"}
-          </button>
-        </form>
-
-        {loadingTasks ? (
-          <p className="muted" style={{ marginTop: "16px" }}>
-            Loading your tasks...
-          </p>
-        ) : tasks.length === 0 ? (
-          <p className="muted" style={{ marginTop: "16px" }}>
-            No tasks yet. Add one small task above to light up your first city window.
-          </p>
-        ) : (
-          <ul className="task-list">
-            {tasks.map((task) => (
-              <li
-                key={task.id}
-                className={`task-item ${task.done ? "task-done" : ""} ${
-                  justDoneId === task.id ? "task-just-done" : ""
-                }`}
-              >
-                {editingId === task.id ? (
-                  <form
-                    onSubmit={(e) => handleSaveEdit(e, task.id)}
-                    className="task-edit-form"
+            {loadingTasks ? (
+              <p className="muted-xs" style={{ marginTop: "14px" }}>
+                Loading tasks...
+              </p>
+            ) : tasks.length === 0 ? (
+              <p className="muted-xs" style={{ marginTop: "14px" }}>
+                No tasks yet. Add one small step above.
+              </p>
+            ) : (
+              <ul className="task-list">
+                {tasks.map((task) => (
+                  <li
+                    key={task.id}
+                    className={`task-item ${task.done ? "task-done" : ""} ${
+                      justDoneId === task.id ? "task-just-done" : ""
+                    }`}
                   >
-                    <input
-                      type="text"
-                      value={editingTitle}
-                      onChange={(e) => setEditingTitle(e.target.value)}
-                      aria-label="Edit task title"
-                      autoFocus
-                    />
-                    <button type="submit" className="btn btn-blue btn-sm">
-                      Save
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn-ghost btn-sm"
-                      onClick={() => setEditingId(null)}
-                    >
-                      Cancel
-                    </button>
-                  </form>
-                ) : (
-                  <>
-                    <div className="task-left">
-                      <input
-                        type="checkbox"
-                        className="task-checkbox"
-                        checked={task.done}
-                        onChange={() => handleToggleDone(task)}
-                        aria-label={`Mark "${task.title}" as ${task.done ? "not done" : "done"}`}
-                      />
-                      <span className="task-title">{task.title}</span>
-                    </div>
-                    <div className="task-actions">
-                      <button
-                        type="button"
-                        className="btn btn-ghost btn-sm"
-                        onClick={() => startEdit(task)}
+                    {editingId === task.id ? (
+                      <form
+                        onSubmit={(e) => handleSaveEdit(e, task.id)}
+                        className="task-edit-form"
                       >
-                        Edit
-                      </button>
-                      <button
-                        type="button"
-                        className="btn btn-danger btn-sm"
-                        onClick={() => handleDelete(task.id)}
-                      >
-                        Delete
-                      </button>
-                    </div>
-                  </>
-                )}
-              </li>
-            ))}
-          </ul>
-        )}
-      </section>
+                        <input
+                          type="text"
+                          value={editingTitle}
+                          onChange={(e) => setEditingTitle(e.target.value)}
+                          aria-label="Edit task title"
+                          autoFocus
+                        />
+                        <button type="submit" className="btn btn-primary btn-xs">
+                          Save
+                        </button>
+                        <button
+                          type="button"
+                          className="btn btn-ghost btn-xs"
+                          onClick={() => setEditingId(null)}
+                        >
+                          Cancel
+                        </button>
+                      </form>
+                    ) : (
+                      <>
+                        <div className="task-left">
+                          <input
+                            type="checkbox"
+                            className="task-checkbox"
+                            checked={task.done}
+                            onChange={() => handleToggleDone(task)}
+                            aria-label={`Mark "${task.title}" as ${task.done ? "not done" : "done"}`}
+                          />
+                          <span className="task-title">{task.title}</span>
+                        </div>
+                        <div className="task-actions">
+                          <button
+                            type="button"
+                            className="btn btn-ghost btn-xs"
+                            onClick={() => startEdit(task)}
+                          >
+                            Edit
+                          </button>
+                          <button
+                            type="button"
+                            className="btn btn-danger btn-xs"
+                            onClick={() => handleDelete(task.id)}
+                          >
+                            Delete
+                          </button>
+                        </div>
+                      </>
+                    )}
+                  </li>
+                ))}
+              </ul>
+            )}
+          </section>
+        </div>
+      </div>
     </main>
   );
 }
