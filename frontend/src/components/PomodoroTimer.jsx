@@ -13,8 +13,10 @@ function formatTime(totalSeconds) {
 }
 
 /**
- * Pomodoro Timer view (state lives in Dashboard so toggling Focus mode
- * never stops or resets the timer).
+ * Pomodoro Timer:
+ * - In Focus mode: ~75% width & height on laptop, ~90% width on phone, no scrolling
+ * - During breaks with a GIF: two columns on laptop (timer left, full uncropped GIF right)
+ * - Without a GIF: centered larger timer
  */
 export default function PomodoroTimer({
   durations,
@@ -45,9 +47,14 @@ export default function PomodoroTimer({
   const circumference = 2 * Math.PI * radius;
   const strokeOffset = circumference * (1 - progress);
   const isBreak = phase !== "focus";
+  const showTwoColBreak = focusMode && isBreak && Boolean(breakGif);
 
   return (
-    <section className={`glass-card timer-card fade-in ${focusMode ? "timer-card-focused" : ""}`}>
+    <section
+      className={`glass-card timer-card fade-in ${
+        focusMode ? "timer-card-focused" : ""
+      }`}
+    >
       <div className="card-header">
         <div>
           <span className="eyebrow">Pomodoro</span>
@@ -114,55 +121,59 @@ export default function PomodoroTimer({
         </form>
       )}
 
-      <div className="timer-body">
-        <div className="timer-ring-wrap">
-          <svg className="timer-ring" viewBox="0 0 128 128" aria-hidden="true">
-            <circle className="ring-track" cx="64" cy="64" r={radius} />
-            <circle
-              className={`ring-progress ${isBreak ? "ring-amber" : ""}`}
-              cx="64"
-              cy="64"
-              r={radius}
-              strokeDasharray={circumference}
-              strokeDashoffset={strokeOffset}
-            />
-          </svg>
-          <div className="timer-clock" aria-live="polite">
-            {formatTime(secondsLeft)}
+      <div className={`timer-stage ${showTwoColBreak ? "timer-stage-split" : ""}`}>
+        <div className="timer-body">
+          <div className={`timer-ring-wrap ${focusMode ? "timer-ring-large" : ""}`}>
+            <svg className="timer-ring" viewBox="0 0 128 128" aria-hidden="true">
+              <circle className="ring-track" cx="64" cy="64" r={radius} />
+              <circle
+                className={`ring-progress ${isBreak ? "ring-amber" : ""}`}
+                cx="64"
+                cy="64"
+                r={radius}
+                strokeDasharray={circumference}
+                strokeDashoffset={strokeOffset}
+              />
+            </svg>
+            <div className="timer-clock" aria-live="polite">
+              {formatTime(secondsLeft)}
+            </div>
+          </div>
+
+          <div className="timer-controls">
+            <button
+              type="button"
+              className="btn btn-primary btn-sm"
+              onClick={onStartPause}
+            >
+              {running ? "Pause" : "Start"}
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onReset}>
+              Reset
+            </button>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={onSkip}>
+              Next
+            </button>
           </div>
         </div>
 
-        <div className="timer-controls">
-          <button
-            type="button"
-            className="btn btn-primary btn-sm"
-            onClick={onStartPause}
-          >
-            {running ? "Pause" : "Start"}
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onReset}>
-            Reset
-          </button>
-          <button type="button" className="btn btn-ghost btn-sm" onClick={onSkip}>
-            Next
-          </button>
-        </div>
+        {isBreak && (
+          <div className={`break-box fade-in ${showTwoColBreak ? "break-box-split" : ""}`}>
+            <p className="muted-xs" style={{ margin: "0 0 8px" }}>
+              {phase === "long"
+                ? "4 rounds complete — take a real 15-minute breather."
+                : "Step away from the screen for a few minutes."}
+            </p>
+            {breakGif ? (
+              <div className="break-gif-frame">
+                <img src={breakGif.url} alt={breakGif.name} className="break-gif" />
+              </div>
+            ) : (
+              <div className="break-empty">Breathe, stretch, hydrate.</div>
+            )}
+          </div>
+        )}
       </div>
-
-      {isBreak && (
-        <div className="break-box fade-in">
-          <p className="muted-xs" style={{ margin: "0 0 6px" }}>
-            {phase === "long"
-              ? "4 rounds complete — take a real 15-minute breather."
-              : "Step away from the screen for a few minutes."}
-          </p>
-          {breakGif ? (
-            <img src={breakGif.url} alt={breakGif.name} className="break-gif" />
-          ) : (
-            <div className="break-empty">Breathe, stretch, hydrate.</div>
-          )}
-        </div>
-      )}
     </section>
   );
 }

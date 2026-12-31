@@ -31,7 +31,7 @@ export default function Login({ onAuthSuccess }) {
   }
 
   return (
-    <main className="auth-shell">
+    <main className="auth-shell view-enter">
       <section className="glass-card auth-card fade-in">
         <span className="eyebrow">TaskNest</span>
         <h1>Welcome back</h1>

@@ -1,17 +1,17 @@
 /* ===========================
-   TaskNest — White Frosted Glass over Night City
-   ~55% white frosted glass cards, dark charcoal text,
-   dark main buttons, light secondary buttons,
-   single-screen Pomodoro Focus view, reduced-motion support.
+   TaskNest — 40% White Frosted Glass over Night City
+   Dark charcoal text, dark main buttons, light secondary buttons,
+   bigger Pomodoro Focus view (75% desktop / 90% mobile),
+   tasteful animations + reduced-motion support.
    =========================== */
 
 :root {
   --bg-charcoal: #0b0c10;
-  --card-bg: rgba(255, 255, 255, 0.55);
-  --card-border: rgba(255, 255, 255, 0.45);
-  --text-main: #111318;
-  --text-muted: #333845;
-  --amber: #c27803;
+  --card-bg: rgba(255, 255, 255, 0.4);
+  --card-border: rgba(255, 255, 255, 0.42);
+  --text-main: #0e1015;
+  --text-muted: #272b36;
+  --amber: #b45309;
   --danger-text: #991b1b;
   --danger-bg: rgba(254, 226, 226, 0.72);
 }
@@ -32,7 +32,7 @@ body {
 a {
   color: var(--text-main);
   text-decoration: underline;
-  text-decoration-color: rgba(17, 19, 24, 0.4);
+  text-decoration-color: rgba(14, 16, 21, 0.45);
   text-underline-offset: 3px;
 }
 
@@ -72,8 +72,8 @@ a:hover {
   inset: 0;
   background: radial-gradient(
     circle at center,
-    rgba(8, 10, 14, 0.18) 0%,
-    rgba(6, 7, 11, 0.45) 100%
+    rgba(8, 10, 14, 0.14) 0%,
+    rgba(6, 7, 11, 0.42) 100%
   );
 }
 
@@ -126,15 +126,20 @@ a:hover {
   gap: 14px;
 }
 
-/* White Transparent Frosted Glass Cards (~55% opacity) */
+/* 40% White Frosted Glass Cards with stronger blur for readability */
 .glass-card {
   background: var(--card-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
   border: 1px solid var(--card-border);
-  border-radius: 14px;
+  border-radius: 16px;
   padding: 16px;
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.24);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.22);
+  transition: border-color 0.2s ease, box-shadow 0.2s ease;
+}
+
+.glass-card:hover {
+  border-color: rgba(255, 255, 255, 0.6);
 }
 
 /* Typography */
@@ -172,7 +177,7 @@ h2 {
 
 .divider {
   height: 1px;
-  background: rgba(17, 19, 24, 0.14);
+  background: rgba(14, 16, 21, 0.16);
   margin: 12px 0;
 }
 
@@ -185,10 +190,10 @@ h2 {
   gap: 10px;
   margin-bottom: 14px;
   padding: 10px 14px;
-  border-radius: 12px;
+  border-radius: 14px;
   background: var(--card-bg);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+  backdrop-filter: blur(22px) saturate(135%);
+  -webkit-backdrop-filter: blur(22px) saturate(135%);
   border: 1px solid var(--card-border);
 }
 
@@ -233,25 +238,27 @@ textarea {
   width: 100%;
   padding: 8px 11px;
   border-radius: 9px;
-  border: 1px solid rgba(17, 19, 24, 0.24);
+  border: 1px solid rgba(14, 16, 21, 0.28);
   background: rgba(255, 255, 255, 0.72);
   color: var(--text-main);
   font: inherit;
   font-size: 0.92rem;
+  transition: border-color 0.18s ease, background-color 0.18s ease;
 }
 
 input::placeholder,
 textarea::placeholder {
-  color: #5b6170;
+  color: #4b505e;
 }
 
 input:focus,
 textarea:focus {
   outline: 2px solid var(--text-main);
   border-color: transparent;
+  background: rgba(255, 255, 255, 0.88);
 }
 
-/* Buttons: Main button dark with white text, others light with dark text */
+/* Buttons */
 .btn {
   display: inline-flex;
   align-items: center;
@@ -264,11 +271,16 @@ textarea:focus {
   font-size: 0.88rem;
   font-weight: 600;
   cursor: pointer;
-  transition: background-color 0.18s ease, transform 0.15s ease, border-color 0.18s ease;
+  transition: background-color 0.18s ease, transform 0.15s ease, box-shadow 0.18s ease;
 }
 
 .btn:hover:not(:disabled) {
   transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+}
+
+.btn:active:not(:disabled) {
+  transform: scale(0.98);
 }
 
 .btn:disabled {
@@ -300,12 +312,12 @@ textarea:focus {
 .btn-outline {
   background: rgba(255, 255, 255, 0.65);
   color: var(--text-main);
-  border-color: rgba(17, 19, 24, 0.18);
+  border-color: rgba(14, 16, 21, 0.2);
 }
 
 .btn-ghost:hover:not(:disabled),
 .btn-outline:hover:not(:disabled) {
-  background: rgba(255, 255, 255, 0.85);
+  background: rgba(255, 255, 255, 0.88);
 }
 
 .btn-danger {
@@ -329,7 +341,7 @@ textarea:focus {
   padding: 9px 11px;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(17, 19, 24, 0.15);
+  border: 1px solid rgba(14, 16, 21, 0.16);
   color: var(--text-main);
   font-size: 0.85rem;
 }
@@ -340,6 +352,7 @@ textarea:focus {
   align-items: flex-start;
   justify-content: space-between;
   gap: 10px;
+  flex-shrink: 0;
 }
 
 .goal-text {
@@ -360,16 +373,25 @@ textarea:focus {
   gap: 6px;
 }
 
-/* Pomodoro Timer & Single-Screen Focus Mode */
+/* Bigger Pomodoro View (90% width on phones, 75% width & height on laptop) */
 .timer-card-focused {
-  width: 100%;
-  max-width: 410px;
+  width: 90vw;
+  max-width: 90vw;
   max-height: calc(100dvh - 24px);
   display: flex;
   flex-direction: column;
-  justify-content: center;
   overflow: hidden;
-  padding: 14px 16px;
+  padding: 18px 20px;
+}
+
+@media (min-width: 780px) {
+  .timer-card-focused {
+    width: 75vw;
+    height: 75dvh;
+    max-width: 1080px;
+    max-height: 760px;
+    padding: 24px 28px;
+  }
 }
 
 .timer-top-actions {
@@ -384,23 +406,48 @@ textarea:focus {
   align-items: end;
   margin-top: 10px;
   padding-top: 8px;
-  border-top: 1px solid rgba(17, 19, 24, 0.14);
+  border-top: 1px solid rgba(14, 16, 21, 0.14);
+  flex-shrink: 0;
+}
+
+.timer-stage {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  flex: 1;
+  min-height: 0;
+  gap: 14px;
+  margin-top: 10px;
+}
+
+@media (min-width: 780px) {
+  .timer-stage-split {
+    display: grid;
+    grid-template-columns: 1fr 1.15fr;
+    align-items: center;
+    gap: 24px;
+  }
 }
 
 .timer-body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 10px;
-  margin-top: 10px;
+  gap: 12px;
 }
 
 .timer-ring-wrap {
   position: relative;
-  width: clamp(108px, 24dvh, 148px);
-  height: clamp(108px, 24dvh, 148px);
+  width: 132px;
+  height: 132px;
   display: grid;
   place-items: center;
+}
+
+.timer-ring-large {
+  width: clamp(140px, 26dvh, 230px);
+  height: clamp(140px, 26dvh, 230px);
 }
 
 .timer-ring {
@@ -411,7 +458,7 @@ textarea:focus {
 
 .ring-track {
   fill: none;
-  stroke: rgba(17, 19, 24, 0.18);
+  stroke: rgba(14, 16, 21, 0.18);
   stroke-width: 6;
 }
 
@@ -429,11 +476,15 @@ textarea:focus {
 
 .timer-clock {
   position: absolute;
-  font-size: clamp(1.35rem, 4dvh, 1.85rem);
+  font-size: 1.6rem;
   font-weight: 700;
   color: var(--text-main);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0.03em;
+}
+
+.timer-ring-large .timer-clock {
+  font-size: clamp(1.75rem, 4.8dvh, 2.75rem);
 }
 
 .timer-controls {
@@ -444,32 +495,54 @@ textarea:focus {
 }
 
 .break-box {
-  margin-top: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(17, 19, 24, 0.14);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
   text-align: center;
+}
+
+.break-box-split {
+  height: 100%;
+}
+
+.break-gif-frame {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
 }
 
 .break-gif {
   display: block;
   width: auto;
+  height: auto;
   max-width: 100%;
-  max-height: min(26dvh, 180px);
-  margin: 0 auto;
+  max-height: min(28dvh, 200px);
   object-fit: contain;
-  border-radius: 10px;
-  border: 1px solid rgba(17, 19, 24, 0.14);
+  border-radius: 12px;
+  border: 1px solid rgba(14, 16, 21, 0.16);
+}
+
+@media (min-width: 780px) {
+  .break-box-split .break-gif {
+    max-height: min(48dvh, 420px);
+  }
 }
 
 .break-empty {
-  padding: 12px;
+  padding: 14px 18px;
   border-radius: 10px;
-  background: rgba(255, 255, 255, 0.45);
+  background: rgba(255, 255, 255, 0.5);
   color: var(--text-muted);
-  font-size: 0.86rem;
+  font-size: 0.9rem;
 }
 
-/* Progress & Streak */
+/* Progress & Animated Streak */
 .streak-row {
   display: flex;
   align-items: center;
@@ -481,27 +554,34 @@ textarea:focus {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 4px 10px;
+  padding: 4px 11px;
   border-radius: 999px;
   background: rgba(255, 255, 255, 0.65);
-  border: 1px solid rgba(17, 19, 24, 0.16);
+  border: 1px solid rgba(14, 16, 21, 0.18);
   color: var(--text-main);
-  font-size: 0.8rem;
-  font-weight: 600;
+  font-size: 0.82rem;
+  font-weight: 650;
+  transition: transform 0.25s ease, box-shadow 0.25s ease;
 }
 
-.amber-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--amber);
+.streak-flame {
+  width: 15px;
+  height: 15px;
+  color: var(--amber);
+  transform-origin: center bottom;
+  animation: flameFlicker 2.2s ease-in-out infinite;
+}
+
+.streak-celebrate {
+  animation: streakPop 0.7s ease-out;
+  box-shadow: 0 0 18px rgba(180, 83, 9, 0.35);
 }
 
 .progress-track {
   width: 100%;
-  height: 6px;
+  height: 7px;
   border-radius: 999px;
-  background: rgba(17, 19, 24, 0.15);
+  background: rgba(14, 16, 21, 0.15);
   overflow: hidden;
   margin-top: 10px;
 }
@@ -509,11 +589,11 @@ textarea:focus {
 .progress-fill {
   height: 100%;
   border-radius: 999px;
-  background: #111318;
-  transition: width 0.35s ease;
+  background: linear-gradient(90deg, #111318, #374151);
+  transition: width 0.45s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Task List */
+/* Task List & Animations */
 .add-task-form {
   display: flex;
   gap: 8px;
@@ -537,16 +617,26 @@ textarea:focus {
   padding: 9px 11px;
   border-radius: 10px;
   background: rgba(255, 255, 255, 0.48);
-  border: 1px solid rgba(17, 19, 24, 0.12);
-  transition: border-color 0.2s ease, background-color 0.2s ease;
+  border: 1px solid rgba(14, 16, 21, 0.14);
+  transition: border-color 0.2s ease, transform 0.18s ease, opacity 0.2s ease;
 }
 
 .task-item:hover {
-  border-color: rgba(17, 19, 24, 0.28);
+  border-color: rgba(14, 16, 21, 0.3);
+  transform: translateY(-1px);
 }
 
-.task-item.task-just-done {
-  animation: taskPulse 0.7s ease-out;
+.task-enter {
+  animation: taskSlideIn 0.25s ease-out;
+}
+
+.task-just-done {
+  animation: taskPulse 0.65s ease-out;
+}
+
+.task-leaving {
+  opacity: 0;
+  transform: translateX(12px);
 }
 
 .task-left {
@@ -630,10 +720,11 @@ textarea:focus {
   padding: 8px 10px;
   border-radius: 9px;
   background: rgba(255, 255, 255, 0.55);
-  border: 1px solid rgba(17, 19, 24, 0.14);
+  border: 1px solid rgba(14, 16, 21, 0.14);
   color: var(--text-main);
   font: inherit;
   cursor: pointer;
+  transition: background-color 0.15s ease;
 }
 
 .picker-item-btn {
@@ -676,18 +767,73 @@ textarea:focus {
   gap: 6px;
   margin-top: 12px;
   padding-top: 10px;
-  border-top: 1px solid rgba(17, 19, 24, 0.14);
+  border-top: 1px solid rgba(14, 16, 21, 0.14);
 }
 
-/* Subtle Animations */
+/* Keyframes */
+@keyframes viewEnter {
+  from {
+    opacity: 0;
+    transform: translateY(8px) scale(0.99);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
 @keyframes fadeIn {
   from {
     opacity: 0;
-    transform: translateY(6px);
+    transform: translateY(8px);
   }
   to {
     opacity: 1;
     transform: translateY(0);
+  }
+}
+
+@keyframes taskSlideIn {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes taskPulse {
+  0% {
+    background: rgba(255, 255, 255, 0.92);
+    transform: scale(1.01);
+  }
+  100% {
+    background: rgba(255, 255, 255, 0.48);
+    transform: scale(1);
+  }
+}
+
+@keyframes flameFlicker {
+  0%,
+  100% {
+    transform: scale(1) rotate(-2deg);
+  }
+  50% {
+    transform: scale(1.1) rotate(3deg);
+  }
+}
+
+@keyframes streakPop {
+  0% {
+    transform: scale(1);
+  }
+  45% {
+    transform: scale(1.16);
+  }
+  100% {
+    transform: scale(1);
   }
 }
 
@@ -700,31 +846,34 @@ textarea:focus {
   }
 }
 
-@keyframes taskPulse {
-  0% {
-    background: rgba(255, 255, 255, 0.85);
-  }
-  100% {
-    background: rgba(255, 255, 255, 0.48);
-  }
+.view-enter {
+  animation: viewEnter 0.28s ease-out;
 }
 
 .fade-in {
-  animation: fadeIn 0.3s ease-out;
+  animation: fadeIn 0.32s ease-out both;
 }
 
 /* Respect Reduce Motion */
 @media (prefers-reduced-motion: reduce) {
   .bg-ken-burns,
+  .view-enter,
   .fade-in,
-  .task-item.task-just-done {
+  .task-enter,
+  .task-just-done,
+  .streak-flame,
+  .streak-celebrate {
     animation: none !important;
   }
 
   .btn,
+  .glass-card,
   .progress-fill,
   .ring-progress,
-  .task-item {
+  .task-item,
+  .streak-badge,
+  input,
+  textarea {
     transition: none !important;
   }
 }

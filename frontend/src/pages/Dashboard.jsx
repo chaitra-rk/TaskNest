@@ -8,6 +8,7 @@ import {
   TECH_FACTS,
   getDailyItem,
 } from "../data/motivation";
+import { burstConfetti, prefersReducedMotion } from "../utils/confetti";
 
 export default function Dashboard({
   user,
@@ -30,16 +31,19 @@ export default function Dashboard({
   const [breakGif, setBreakGif] = useState(null);
   const lastGifUrlRef = useRef("");
 
-  // Add task state
+  // Task states & animations
   const [newTitle, setNewTitle] = useState("");
   const [adding, setAdding] = useState(false);
-
-  // Inline edit state
   const [editingId, setEditingId] = useState(null);
   const [editingTitle, setEditingTitle] = useState("");
-
-  // Brief pulse when a task is completed
+  const [justAddedId, setJustAddedId] = useState(null);
   const [justDoneId, setJustDoneId] = useState(null);
+  const [deletingIds, setDeletingIds] = useState([]);
+
+  // Streak count-up & celebration
+  const [displayStreak, setDisplayStreak] = useState(user.streak_count);
+  const [celebratingStreak, setCelebratingStreak] = useState(false);
+  const prevStreakRef = useRef(user.streak_count);
 
   const dailyCaption = getDailyItem(CAPTIONS);
   const dailyFact = getDailyItem(TECH_FACTS);
@@ -65,6 +69,39 @@ export default function Dashboard({
     };
   }, []);
 
+  // Animate streak count-up and short celebration when streak increases
+  useEffect(() => {
+    const target = user.streak_count;
+    const prev = prevStreakRef.current;
+    prevStreakRef.current = target;
+
+    if (prefersReducedMotion()) {
+      setDisplayStreak(target);
+      return;
+    }
+
+    if (target > prev) {
+      setCelebratingStreak(true);
+      const t = setTimeout(() => setCelebratingStreak(false), 1200);
+      setDisplayStreak(target);
+      return () => clearTimeout(t);
+    }
+
+    // Gentle count-up from 0 on initial load if > 0
+    if (target > 0 && displayStreak !== target) {
+      let current = 0;
+      const stepMs = Math.max(40, Math.floor(360 / target));
+      const iv = setInterval(() => {
+        current += 1;
+        setDisplayStreak(current);
+        if (current >= target) clearInterval(iv);
+      }, stepMs);
+      return () => clearInterval(iv);
+    }
+
+    setDisplayStreak(target);
+  }, [user.streak_count]);
+
   function pickRandomGif() {
     if (!pomoGifs || pomoGifs.length === 0) {
       setBreakGif(null);
@@ -79,8 +116,9 @@ export default function Dashboard({
     setBreakGif(chosen);
   }
 
-  function transitionPhase(currentPhase, currentRound, currentDurations) {
+  function transitionPhase(currentPhase, currentRound, currentDurations, triggerConfetti = false) {
     if (currentPhase === "focus") {
+      if (triggerConfetti) burstConfetti("big");
       const nextPhase = currentRound >= 4 ? "long" : "short";
       pickRandomGif();
       setPhase(nextPhase);
@@ -98,7 +136,7 @@ export default function Dashboard({
     const timer = setInterval(() => {
       setSecondsLeft((prev) => {
         if (prev <= 1) {
-          transitionPhase(phase, round, durations);
+          transitionPhase(phase, round, durations, true);
           return 0;
         }
         return prev - 1;
@@ -110,7 +148,6 @@ export default function Dashboard({
   function handleStartPause() {
     setRunning((prev) => {
       const next = !prev;
-      // Entering Start switches automatically to Focus mode
       if (next) setFocusMode(true);
       return next;
     });
@@ -123,7 +160,7 @@ export default function Dashboard({
 
   function handleSkipPhase() {
     setRunning(false);
-    transitionPhase(phase, round, durations);
+    transitionPhase(phase, round, durations, false);
   }
 
   function handleApplyDurations(draft) {
@@ -156,6 +193,8 @@ export default function Dashboard({
       const data = await api.createTask(trimmed);
       setTasks((prev) => [data.task, ...prev]);
       setNewTitle("");
+      setJustAddedId(data.task.id);
+      setTimeout(() => setJustAddedId(null), 500);
     } catch (err) {
       setError(err.message);
     } finally {
@@ -168,11 +207,16 @@ export default function Dashboard({
     const nextDone = !task.done;
     try {
       const data = await api.updateTask(task.id, { done: nextDone });
-      setTasks((prev) => prev.map((t) => (t.id === task.id ? data.task : t)));
+      const nextTasks = tasks.map((t) => (t.id === task.id ? data.task : t));
+      setTasks(nextTasks);
       if (data.user) setUser(data.user);
+
       if (nextDone) {
         setJustDoneId(task.id);
         setTimeout(() => setJustDoneId(null), 700);
+
+        const allDone = nextTasks.length > 0 && nextTasks.every((t) => t.done);
+        burstConfetti(allDone ? "big" : "small");
       }
     } catch (err) {
       setError(err.message);
@@ -207,7 +251,15 @@ export default function Dashboard({
     setError("");
     try {
       await api.deleteTask(taskId);
-      setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      if (prefersReducedMotion()) {
+        setTasks((prev) => prev.filter((t) => t.id !== taskId));
+      } else {
+        setDeletingIds((prev) => [...prev, taskId]);
+        setTimeout(() => {
+          setTasks((prev) => prev.filter((t) => t.id !== taskId));
+          setDeletingIds((prev) => prev.filter((id) => id !== taskId));
+        }, 200);
+      }
     } catch (err) {
       setError(err.message);
     }
@@ -232,17 +284,16 @@ export default function Dashboard({
     onToggleFocusMode: () => setFocusMode((f) => !f),
   };
 
-  // Focus Mode: large centered timer over wallpaper, everything else hidden
   if (focusMode) {
     return (
-      <main className="focus-shell">
+      <main className="focus-shell view-enter">
         <PomodoroTimer {...timerProps} />
       </main>
     );
   }
 
   return (
-    <main className="page-shell">
+    <main className="page-shell view-enter">
       {/* Compact Top Bar */}
       <header className="topbar fade-in">
         <div className="brand">
@@ -250,7 +301,7 @@ export default function Dashboard({
           <div>
             <h1>TaskNest</h1>
             <p className="muted-xs" style={{ margin: 0 }}>
-              {user.name} · {user.streak_count}d streak
+              {user.name} · {displayStreak}d streak
             </p>
           </div>
         </div>
@@ -278,7 +329,7 @@ export default function Dashboard({
 
           <WhyImHereCard goal={user.goal} onSaveGoal={handleSaveGoal} />
 
-          <section className="glass-card fade-in">
+          <section className="glass-card fade-in" style={{ animationDelay: "80ms" }}>
             <span className="eyebrow">Tonight</span>
             <p style={{ margin: "6px 0 0", fontSize: "0.95rem" }}>{dailyCaption}</p>
             <div className="divider" />
@@ -299,7 +350,7 @@ export default function Dashboard({
 
         {/* Right Column: Progress + Tasks */}
         <div className="col-stack">
-          <section className="glass-card fade-in">
+          <section className="glass-card fade-in" style={{ animationDelay: "40ms" }}>
             <div className="streak-row">
               <div>
                 <span className="eyebrow">Progress</span>
@@ -307,10 +358,20 @@ export default function Dashboard({
                   {completedCount}/{totalCount} done ({progressPercent}%)
                 </h2>
               </div>
-              <div className="streak-badge" aria-label="Daily streak">
-                <span className="amber-dot" aria-hidden="true" />
-                <span>
-                  {user.streak_count} {user.streak_count === 1 ? "day" : "days"}
+              <div
+                className={`streak-badge ${celebratingStreak ? "streak-celebrate" : ""}`}
+                aria-label="Daily streak"
+              >
+                <svg
+                  className="streak-flame"
+                  viewBox="0 0 24 24"
+                  fill="currentColor"
+                  aria-hidden="true"
+                >
+                  <path d="M12.7 2.3c.3 2.5-.9 4.5-2.3 6-1.2 1.3-2.4 2.6-2.4 4.7a4 4 0 0 0 8 0c0-1.9-1-3.3-2.1-4.8-.6-.8-1.1-1.7-1.2-2.9 2.8 1.4 5.3 4.4 5.3 8.1a6 6 0 1 1-12 0c0-4.2 3-7.7 6.7-11.1Z" />
+                </svg>
+                <span className="streak-num">
+                  {displayStreak} {displayStreak === 1 ? "day" : "days"}
                 </span>
               </div>
             </div>
@@ -332,7 +393,7 @@ export default function Dashboard({
             )}
           </section>
 
-          <section className="glass-card fade-in">
+          <section className="glass-card fade-in" style={{ animationDelay: "90ms" }}>
             <span className="eyebrow">Tasks</span>
             <h2>Checklist</h2>
 
@@ -366,7 +427,9 @@ export default function Dashboard({
                   <li
                     key={task.id}
                     className={`task-item ${task.done ? "task-done" : ""} ${
-                      justDoneId === task.id ? "task-just-done" : ""
+                      justAddedId === task.id ? "task-enter" : ""
+                    } ${justDoneId === task.id ? "task-just-done" : ""} ${
+                      deletingIds.includes(task.id) ? "task-leaving" : ""
                     }`}
                   >
                     {editingId === task.id ? (

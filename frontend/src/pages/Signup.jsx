@@ -33,7 +33,7 @@ export default function Signup({ onAuthSuccess }) {
   }
 
   return (
-    <main className="auth-shell">
+    <main className="auth-shell view-enter">
       <section className="glass-card auth-card fade-in">
         <span className="eyebrow">TaskNest</span>
         <h1>Create your account</h1>
